@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chat Test Scenarios</title>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: Arial; background: #1e1e1e; color: #fff; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { color: #ffa500; }
+        .scenarios { display: grid; gap: 15px; }
+        .scenario { background: #252526; padding: 15px; border-left: 4px solid #007acc; border-radius: 4px; cursor: pointer; }
+        .scenario:hover { background: #2d2d30; }
+        .scenario-title { font-weight: bold; color: #4ec9b0; margin-bottom: 5px; }
+        .scenario-msg { color: #ce9178; font-size: 14px; }
+        .result { background: #1e1e1e; padding: 10px; margin-top: 10px; border: 1px solid #444; border-radius: 4px; max-height: 200px; overflow-y: auto; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 4px; }
+        .status.loading { background: #264f78; color: #4fc1ff; }
+        .status.success { background: #294a2a; color: #4ec9b0; }
+        .status.error { background: #5a2a2a; color: #f48771; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🤖 Chat Test Scenarios</h1>
+    
+    <div id="status"></div>
+    
+    <div class="scenarios">
+        <div class="scenario" onclick="test('greeting')">
+            <div class="scenario-title">👋 Pure Greeting</div>
+            <div class="scenario-msg">"Xin chào"</div>
+            <div id="result-greeting" class="result"></div>
+        </div>
+
+        <div class="scenario" onclick="test('greeting_with_context')">
+            <div class="scenario-title">👋 Greeting + Context</div>
+            <div class="scenario-msg">"Xin chào tôi cần tư vấn"</div>
+            <div id="result-greeting_with_context" class="result"></div>
+        </div>
+
+        <div class="scenario" onclick="test('movie_search')">
+            <div class="scenario-title">🎬 Movie Search</div>
+            <div class="scenario-msg">"Tôi muốn tìm phim đang chiếu"</div>
+            <div id="result-movie_search" class="result"></div>
+        </div>
+
+        <div class="scenario" onclick="test('showtime')">
+            <div class="scenario-title">⏰ Showtime Query</div>
+            <div class="scenario-msg">"Suất chiếu hôm nay lúc mấy giờ?"</div>
+            <div id="result-showtime" class="result"></div>
+        </div>
+
+        <div class="scenario" onclick="test('booking')">
+            <div class="scenario-title">🎫 Booking Help</div>
+            <div class="scenario-msg">"Làm sao để đặt vé?"</div>
+            <div id="result-booking" class="result"></div>
+        </div>
+
+        <div class="scenario" onclick="test('ai_chat')">
+            <div class="scenario-title">🤖 AI Chat (Not Rule-based)</div>
+            <div class="scenario-msg">"Bạn nghĩ gì về phim Inception?"</div>
+            <div id="result-ai_chat" class="result"></div>
+        </div>
+
+        <div class="scenario" onclick="test('ai_help')">
+            <div class="scenario-title">❓ General Help (AI)</div>
+            <div class="scenario-msg">"Giúp tôi với"</div>
+            <div id="result-ai_help" class="result"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const tests = {
+    greeting: "Xin chào",
+    greeting_with_context: "Xin chào tôi cần tư vấn",
+    movie_search: "Tôi muốn tìm phim đang chiếu",
+    showtime: "Suất chiếu hôm nay lúc mấy giờ?",
+    booking: "Làm sao để đặt vé?",
+    ai_chat: "Bạn nghĩ gì về phim Inception?",
+    ai_help: "Giúp tôi với"
+};
+
+async function test(scenario) {
+    const msg = tests[scenario];
+    const resultDiv = document.getElementById(`result-${scenario}`);
+    const statusDiv = document.getElementById('status');
+    
+    resultDiv.innerHTML = '<div class="status loading">⏳ Đang gửi...</div>';
+    statusDiv.innerHTML = `<div class="status loading">Testing: "${msg}"</div>`;
+    
+    try {
+        const response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+            },
+            body: JSON.stringify({
+                message: msg,
+                history: []
+            })
+        });
+        
+        const data = await response.json();
+        
+        const html = `
+            <div class="status success">✅ Success (${response.status})</div>
+            <div style="font-size: 12px; color: #999;">
+                <strong>Source:</strong> ${data.source}<br>
+                <strong>Type:</strong> ${data.type}<br>
+                ${data.action ? `<strong>Action:</strong> ${data.action}<br>` : ''}
+            </div>
+            <div style="margin-top: 8px; color: #ce9178; font-size: 13px;">
+                ${data.content.substring(0, 200)}${data.content.length > 200 ? '...' : ''}
+            </div>
+        `;
+        resultDiv.innerHTML = html;
+        statusDiv.innerHTML = `<div class="status success">✅ Completed: ${data.source} layer</div>`;
+        
+    } catch (e) {
+        resultDiv.innerHTML = `<div class="status error">❌ Error: ${e.message}</div>`;
+        statusDiv.innerHTML = `<div class="status error">❌ Failed: ${e.message}</div>`;
+    }
+}
+</script>
+</body>
+</html>

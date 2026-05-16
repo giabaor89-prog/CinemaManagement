@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chatbox Test - LocalAI</title>
+    <meta charset="UTF-8">
+    <meta name="csrf-token" content="">
+    <style>
+        body { font-family: Arial; background: #f0f0f0; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; }
+        .result { background: #f9f9f9; padding: 10px; margin: 10px 0; border-left: 4px solid #4CAF50; border-radius: 4px; white-space: pre-wrap; font-family: monospace; max-height: 300px; overflow-y: auto; }
+        .result.error { border-left-color: #f44336; }
+        button { background: #4CAF50; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #45a049; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🤖 Chatbox Local Test</h1>
+    
+    <div>
+        <label>Message: <input type="text" id="message" value="xiin chào" style="width: 70%;" placeholder="Enter message"></label>
+        <br><br>
+        <button onclick="testChat()" id="btn">Test /api/chat</button>
+        <button onclick="clearResults()">Clear</button>
+    </div>
+    
+    <div id="results"></div>
+</div>
+
+<script>
+async function testChat() {
+    const btn = document.getElementById('btn');
+    const message = document.getElementById('message').value.trim();
+    if (!message) return alert('Please enter a message');
+    
+    btn.disabled = true;
+    const resultsDiv = document.getElementById('results');
+    const result = document.createElement('div');
+    result.className = 'result';
+    result.textContent = '⏳ Waiting for response...';
+    resultsDiv.appendChild(result);
+    
+    const startTime = performance.now();
+    
+    try {
+        // Get CSRF token from meta tag (Laravel)
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+        
+        const response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+                message: message,
+                history: []
+            })
+        });
+        
+        const elapsed = (performance.now() - startTime) / 1000;
+        const data = await response.json();
+        
+        result.textContent = `✅ Response (${elapsed.toFixed(2)}s)\n\n${JSON.stringify(data, null, 2)}`;
+        result.style.borderLeftColor = '#4CAF50';
+        
+    } catch (e) {
+        const elapsed = (performance.now() - startTime) / 1000;
+        result.className = 'result error';
+        result.textContent = `❌ Error (${elapsed.toFixed(2)}s)\n${e.message}\n${e.stack}`;
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+function clearResults() {
+    document.getElementById('results').innerHTML = '';
+}
+</script>
+</body>
+</html>
